@@ -32,12 +32,37 @@
   .board.tall-board{grid-auto-rows:clamp(26px,calc((64svh - 3px * (var(--rows) - 1)) / var(--rows)),45px)}
   .board.tall-board .cell{font-size:clamp(.65rem,min(calc(90cqw / var(--cols) - 3px),calc(60svh / var(--rows) - 3px)),1.9rem)}
 }
+
+/* Mobile board: a single size rule for every grid, with touch-safe scroll gutters. */
+.scroll-mode-toggle,.mobile-scroll-note{display:none}
+@media(max-width:600px){
+  .panel[aria-label="Játéktábla"]{padding-left:12px;padding-right:12px}
+  .board,.board.tall-board{
+    --cell-gap:3px;
+    --available-height:58vh;
+    --cell-size:min(calc((100vw - 36px - (var(--cols) - 1)*var(--cell-gap))/var(--cols)),max(26px,calc((var(--available-height) - (var(--rows) - 1)*var(--cell-gap))/var(--rows))),50px);
+    width:min(100%,calc(var(--cols)*var(--cell-size) + (var(--cols) - 1)*var(--cell-gap)));
+    max-width:none;gap:var(--cell-gap);grid-auto-rows:var(--cell-size);
+    margin-inline:auto;container-type:normal;
+  }
+  .board .cell,.board.tall-board .cell{
+    width:100%;height:100%;min-height:0;aspect-ratio:auto;
+    font-size:clamp(10px,calc(var(--cell-size)*.66),30px);
+    border-width:1.5px;border-radius:5px;line-height:1;
+  }
+  .scroll-mode-toggle{display:block;margin:0 auto 7px;padding:7px 12px;border:1px solid #bdb39d;border-radius:8px;background:#fffaf0;color:var(--green);font:650 .83rem system-ui;cursor:pointer;touch-action:manipulation}
+  .scroll-mode-toggle[aria-pressed="true"]{background:#dcebdd}
+  .mobile-scroll-note{display:block;text-align:center;margin:0 0 8px;color:var(--muted);font-size:.77rem}
+}
+@supports(height:1svh){@media(max-width:600px){.board,.board.tall-board{--available-height:58svh}}}
+@media(max-width:360px){.board,.board.tall-board{--cell-gap:2px}}
+.board.scroll-mode,.board.scroll-mode .cell{touch-action:pan-y pinch-zoom}
 </style>
 </head>
 <body>
 <header><div class="ornament" aria-hidden="true">✦ ❄ ✦</div><div class="eyebrow">Ünnepi fejtörő</div><h1 id="title">Karácsonyi szókereső</h1><p>Találd meg a szavakat, és fejtsd meg az utca nevet, ahol a karácsonyi ablakot leled.</p></header>
 <main>
-<section class="panel" aria-label="Játéktábla"><div class="top"><span class="count" id="count"></span><span class="timer" id="timer" aria-label="Eltelt idő"></span></div><div class="progress" role="progressbar" aria-label="Megtalált szavak" aria-valuemin="0" id="progress"><div id="bar"></div></div><div class="board" id="board" aria-label="Betűrács"></div><p class="hint">Húzd végig az ujjad vagy az egeret a szón, vagy koppints az első és az utolsó betűjére. A szavak egyenes vonalban (függőlegesen, vízszintesen, átlósan) rejtőznek.</p><p class="status" id="status" role="status" aria-live="polite"></p></section>
+<section class="panel" aria-label="Játéktábla"><div class="top"><span class="count" id="count"></span><span class="timer" id="timer" aria-label="Eltelt idő"></span></div><div class="progress" role="progressbar" aria-label="Megtalált szavak" aria-valuemin="0" id="progress"><div id="bar"></div></div><button class="scroll-mode-toggle" id="scrollMode" type="button" aria-pressed="false">Kijelölés: húzással · váltás</button><p class="mobile-scroll-note" id="scrollNote">Görgetéshez húzd az ujjad a rács mellett, vagy válts koppintásos módra.</p><div class="board" id="board" aria-label="Betűrács"></div><p class="hint">Húzd végig az ujjad vagy az egeret a szón, vagy koppints az első és az utolsó betűjére. A szavak egyenes vonalban (függőlegesen, vízszintesen, átlósan) rejtőznek.</p><p class="status" id="status" role="status" aria-live="polite"></p></section>
 <section class="panel"><h2>Keresendő szavak</h2><ul class="words" id="words"></ul><div class="actions"><button class="btn secondary" id="reset" type="button">↻ Újrakezdés</button></div></section>
 <section class="panel answer-panel" id="answerPanel" hidden><h2>Mi a titkos megfejtés?</h2><p>Csak az aranyszínű betűket olvasd össze balról jobbra, soronként fentről lefelé. Írd be a megfejtést!</p><div class="answer-form" id="answerForm"><input id="answerInput" aria-label="Titkos megfejtés" placeholder="Írd ide a megfejtést" autocomplete="off"><button class="btn" id="checkAnswer" type="button">Ellenőrzés</button></div><p class="status" id="answerStatus" role="status" aria-live="polite"></p></section>
 <section class="panel success" id="success" hidden aria-live="polite"><div aria-hidden="true" style="font-size:2rem">🎄 ✨</div><h2>Gratulálok!</h2><strong id="solution"></strong><p id="message"></p><p class="timer" id="finalTime"></p></section>
@@ -67,6 +92,15 @@ board.style.gridTemplateColumns=`repeat(${puzzle.cols},minmax(0,1fr))`;
 board.style.setProperty('--cols',String(puzzle.cols));
 board.style.setProperty('--rows',String(puzzle.rows));
 board.classList.toggle('tall-board',puzzle.rows>9);
+let scrollMode=false;
+$('scrollMode').addEventListener('click',()=>{
+  scrollMode=!scrollMode;
+  board.classList.toggle('scroll-mode',scrollMode);
+  $('scrollMode').setAttribute('aria-pressed',String(scrollMode));
+  $('scrollMode').textContent=scrollMode?'Kijelölés: koppintással · váltás':'Kijelölés: húzással · váltás';
+  $('scrollNote').textContent=scrollMode?'A rácson is görgethetsz. Koppints a szó első és utolsó betűjére.':'Görgetéshez húzd az ujjad a rács mellett, vagy válts koppintásos módra.';
+  pointer=null;anchor=null;highlight();status();
+});
 const fillerIndices=new Set(puzzle.fillerIndices||[]);
 const cells=puzzle.board.map((letter,i)=>{const b=document.createElement('button');b.className='cell';b.type='button';b.textContent=letter;b.dataset.index=i;b.setAttribute('aria-label',`${Math.floor(i/puzzle.cols)+1}. sor, ${i%puzzle.cols+1}. oszlop: ${letter}`);board.append(b);return b;});
 const items=new Map();for(const word of puzzle.words){const li=document.createElement('li'),tick=document.createElement('span');tick.className='tick';tick.setAttribute('aria-hidden','true');const label=document.createElement('span');label.className='word-label';label.textContent=word;li.append(tick,label);$('words').append(li);items.set(word,{li,tick,label});}
@@ -103,11 +137,11 @@ function render(){const used=new Set([...found].flatMap(w=>puzzle.paths[w]));con
 function select(a,b){const p=path(a,b);anchor=null;highlight();if(found.size===puzzle.words.length)return;const w=puzzle.words.find(w=>{const target=puzzle.paths[w];return p.length===target.length&&(p.every((v,i)=>v===target[i])||p.every((v,i)=>v===target[target.length-1-i]));});if(!w){status('Ez most nem egy keresendő szó. Próbáld újra!',true);return;}if(found.has(w)){status('Ezt a szót már megtaláltad.');return;}found.add(w);status(found.size===puzzle.words.length?'Minden szó megvan! Jöhet a végső megfejtés.':'Megtaláltad: '+w+'!');render();save();}
 function tap(i){startClock();if(found.size===puzzle.words.length)return;if(anchor===null){anchor=i;highlight(i,i);status('Jelöld ki a szó utolsó betűjét!');}else if(anchor===i){anchor=null;highlight();status();}else select(anchor,i);}
 function cellAt(x,y){const e=document.elementFromPoint(x,y)?.closest('.cell[data-index]');return e&&board.contains(e)?Number(e.dataset.index):null;}
-board.addEventListener('pointerdown',e=>{const c=e.target.closest('.cell[data-index]');if(!c||!e.isPrimary||e.button!==0||found.size===puzzle.words.length)return;e.preventDefault();startClock();const i=Number(c.dataset.index);pointer={id:e.pointerId,start:i,last:i,moved:false};board.setPointerCapture(e.pointerId);highlight(anchor===null?i:anchor,i);});
+board.addEventListener('pointerdown',e=>{if(scrollMode)return;const c=e.target.closest('.cell[data-index]');if(!c||!e.isPrimary||e.button!==0||found.size===puzzle.words.length)return;e.preventDefault();startClock();const i=Number(c.dataset.index);pointer={id:e.pointerId,start:i,last:i,moved:false};board.setPointerCapture(e.pointerId);highlight(anchor===null?i:anchor,i);});
 board.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;const i=cellAt(e.clientX,e.clientY);if(i===null)return;if(i!==pointer.start)pointer.moved=true;pointer.last=i;if(pointer.moved)highlight(pointer.start,i);});
 board.addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId)return;const p=pointer;pointer=null;const end=cellAt(e.clientX,e.clientY);if(end===null){anchor=null;highlight();return;}if(p.moved||end!==p.start){select(p.start,end);}else tap(p.start);});
 board.addEventListener('pointercancel',()=>{pointer=null;anchor=null;highlight();});
-board.addEventListener('click',e=>{if(e.detail!==0)return;const c=e.target.closest('.cell[data-index]');if(c)tap(Number(c.dataset.index));});
+board.addEventListener('click',e=>{if(!scrollMode&&e.detail!==0)return;const c=e.target.closest('.cell[data-index]');if(c)tap(Number(c.dataset.index));});
 board.addEventListener('keydown',e=>{const c=e.target.closest('.cell[data-index]');if(!c)return;const i=Number(c.dataset.index),delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-puzzle.cols,ArrowDown:puzzle.cols}[e.key];if(delta!==undefined){e.preventDefault();const n=i+delta;if(n>=0&&n<cells.length&&(!['ArrowLeft','ArrowRight'].includes(e.key)||Math.floor(i/puzzle.cols)===Math.floor(n/puzzle.cols)))cells[n].focus();}if(e.key==='Escape'){anchor=null;highlight();status();}});
 function celebrate(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<36;i++){const c=document.createElement('i');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=['#a12c3c','#e4bd70','#164b38'][i%3];c.style.setProperty('--dx',(Math.random()*180-90)+'px');c.style.animationDelay=Math.random()*.4+'s';document.body.append(c);setTimeout(()=>c.remove(),2400);}}
 function answerFeedback(message,error=true){const el=$('answerStatus');el.textContent=message;el.classList.toggle('error',error);}

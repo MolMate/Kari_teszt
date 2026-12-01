@@ -6,3 +6,7 @@ Helyi build: python build_test.py
 Helyi futtatás: python -m http.server 8000 --directory dist
 
 GitHub Pages: Settings → Pages → Source: GitHub Actions. Éles repository: nem módosítandó ebből a tesztből.
+
+## Mobilos javítás tesztelése
+
+A build a `compact_puzzles.py` segítségével csak a 06, 07, 09 és 16 feladványt generálja újra, 7×8 illetve 8×8 méretre. A 16. feladványban a KARÁCSONYFATALP helyett FENYŐÁG szerepel; minden megfejtés változatlan. Az eredeti test_puzzles.json megmarad referenciaként. A mobilos rács minden napnál a képernyő magasságához és szélességéhez igazodik; a rács mellett görgethető sáv, illetve koppintásos mód áll rendelkezésre. Csak tesztkörnyezet, nem élesítés.
