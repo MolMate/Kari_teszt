@@ -22,7 +22,19 @@ def refresh_bundle(templates):
             "ido_mero":old["timer"],
             "gratulacio":old["message"],
         }
-        generated=build(config)
+        generated=None
+        last_error=None
+        for seed in range(42, 50):
+            config["mag"]=seed
+            try:
+                generated=build(config)
+                if seed!=42:
+                    print(f"{key}: a(z) {seed}. maggal sikerült a generálás.",flush=True)
+                break
+            except ValueError as exc:
+                last_error=exc
+        if generated is None:
+            raise ValueError(f"{key}: nem sikerült érvényes rácsot generálni 8 különböző maggal.") from last_error
         used={i for path in generated["paths"].values() for i in path}
         expected="".join(ch for i,ch in enumerate(generated["board"]) if i not in used)
         if expected!=generated["answerNormalized"]:
