@@ -1,12 +1,15 @@
 # Kari_teszt — elkülönített tesztkörnyezet
 
-Az éles forrás pillanatképe: 603ff5eed149db2d12dac0782edf7a20ef06dd87. Az eredeti src/index.html változatlan. Az eredeti éles workflow csak nem futtatható mintaként található itt (.github/production-pages.yml.example). A teszt workflow nem használ Secretet, és nincs időzítve. A test_puzzles.json az eredeti 22 javított, előre generált feladványt tartalmazza (nyilvános, megfejtésekkel). A build_test.py az éles validátort és kitöltőbetű-algoritmust használja, majd a 22 külön HTML oldalhoz tesztnavigációt és külön mentésazonosítót ad. A nyilvános adatokat törlés után is megőrizheti más.
+A tesztkörnyezet az éles játék forrásából készül, de kizárólag ebben a repositoryban módosítjuk. Az éles repository és annak időzített publikálása nem érintett.
 
-Helyi build: python build_test.py
-Helyi futtatás: python -m http.server 8000 --directory dist
+- A `word_lists.json` tartalmazza a felhasználó által feltöltött ZIP mind a 22 szólistáját.
+- A `test_puzzles.json` szolgáltatja a már jóváhagyott dátumokat, utcaneves megfejtéseket és gratuláló üzeneteket.
+- A `refresh_puzzles.py` az eredeti generátorral új, egyértelmű, közepes nehézségű rácsot állít elő minden napra, majd a megfejtés mezőit üresen hagyja a kitöltőbetű-generáláshoz.
+- A `build_test.py` minden nap külön HTML oldalt készít, tesztnavigációval és elkülönített helyi mentésazonosítóval.
+- A betűrács mobilon a képernyő méretéhez igazodik; a rács két oldalán szabad sáv marad az oldal görgetéséhez.
+- A kijelölés/görgetés közötti váltógomb és annak JavaScript-kódja eltávolítva. Az eredeti húzásos kijelölés és a két végpont megérintésével történő kijelölés megmarad.
 
-GitHub Pages: Settings → Pages → Source: GitHub Actions. Éles repository: nem módosítandó ebből a tesztből.
+Helyi build: `python build_test.py`
+Helyi futtatás: `python -m http.server 8000 --directory dist`
 
-## Mobilos javítás tesztelése
-
-A build a `compact_puzzles.py` segítségével csak a 06, 07, 09 és 16 feladványt generálja újra, 7×8 illetve 8×8 méretre. A 16. feladványban a KARÁCSONYFATALP helyett FENYŐÁG szerepel; minden megfejtés változatlan. Az eredeti test_puzzles.json megmarad referenciaként. A mobilos rács minden napnál a képernyő magasságához és szélességéhez igazodik; a rács mellett görgethető sáv, illetve koppintásos mód áll rendelkezésre. Csak tesztkörnyezet, nem élesítés.
+GitHub Pages: Settings → Pages → Source: GitHub Actions.

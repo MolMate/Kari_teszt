@@ -3,11 +3,11 @@
 import json
 from pathlib import Path
 from advent_publish import validate, fill_decoys, require, ROOT
-from compact_puzzles import compact_bundle
+from refresh_puzzles import refresh_bundle
 
 def main():
     data=json.loads((ROOT/"test_puzzles.json").read_text(encoding="utf-8"))
-    data=compact_bundle(data)
+    data=refresh_bundle(data)
     template=(ROOT/"src"/"index.html").read_text(encoding="utf-8")
     require(template.count("/*__PUZZLE__*/")==1 and template.count("</header>")==1)
     dest=ROOT/"dist"
